@@ -103,36 +103,6 @@ export function Sidebar() {
           })}
         </div>
       </nav>
-
-      <div className="mt-auto space-y-1 border-t border-[#45464d] pt-4">
-        <button
-          className="mb-4 w-full rounded-2xl bg-[#bec6e0] px-4 py-2.5 text-sm font-bold text-[#283044] transition-all hover:opacity-90 active:scale-95"
-          type="button"
-          onClick={() => updateQuery("action", "create")}
-        >
-          新建代码库
-        </button>
-        <button
-          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-[#c6c6cd] transition-all hover:bg-[#2a2a2b]"
-          type="button"
-          onClick={() => updateQuery("panel", "docs")}
-        >
-          <RiBookOpenLine aria-hidden="true" className="size-5" />
-          <span className="text-xs font-semibold uppercase tracking-wider">
-            内部文档
-          </span>
-        </button>
-        <button
-          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-[#c6c6cd] transition-all hover:bg-[#2a2a2b]"
-          type="button"
-          onClick={() => updateQuery("panel", "settings")}
-        >
-          <RiSettings3Line aria-hidden="true" className="size-5" />
-          <span className="text-xs font-semibold uppercase tracking-wider">
-            系统设置
-          </span>
-        </button>
-      </div>
     </aside>
   );
 }

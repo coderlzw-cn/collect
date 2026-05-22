@@ -1,13 +1,10 @@
 import {
-  RiBookmarkFill,
-  RiBookmarkLine,
   RiDeleteBin6Line,
   RiEditLine,
   RiFileCopyLine,
   RiJavascriptFill,
   RiNextjsFill,
   RiReactjsLine,
-  RiStarFill,
   RiVuejsLine,
 } from "@remixicon/react";
 
@@ -21,35 +18,28 @@ export type LibraryCardProps = {
   name: string;
   category: string;
   language: string;
-  stars: string;
   description: string;
-  favorite?: boolean;
   installCommand: string;
   icon: keyof typeof libraryIcons;
   iconColor: string;
   onCopy?: () => void;
   onDelete?: () => void;
   onEdit?: () => void;
-  onToggleFavorite?: () => void;
 };
 
 export function LibraryCard({
   name,
   category,
   language,
-  stars,
   description,
-  favorite = false,
   installCommand,
   icon,
   iconColor,
   onCopy,
   onDelete,
   onEdit,
-  onToggleFavorite,
 }: LibraryCardProps) {
   const Icon = libraryIcons[icon];
-  const FavoriteIcon = favorite ? RiBookmarkFill : RiBookmarkLine;
 
   return (
     <article
@@ -98,24 +88,6 @@ export function LibraryCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <div className="flex items-center gap-1.5 rounded-xl bg-[#0e0e10] px-2.5 py-2 text-sm font-semibold text-[#c6c6cd]">
-              <RiStarFill aria-hidden="true" className="size-4" />
-              <span>{stars}</span>
-            </div>
-            {onToggleFavorite ? (
-              <button
-                aria-label={favorite ? `取消收藏 ${name}` : `收藏 ${name}`}
-                className="rounded-xl bg-[#0e0e10] p-2 text-[#c6c6cd] transition hover:bg-[#2a2a2b] hover:text-[#f7d416] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#bec6e0]"
-                type="button"
-                onClick={onToggleFavorite}
-              >
-                <FavoriteIcon
-                  aria-hidden="true"
-                  className="size-5"
-                  style={favorite ? { color: "#f7d416" } : undefined}
-                />
-              </button>
-            ) : null}
             {onEdit ? (
               <button
                 aria-label={`编辑 ${name}`}

@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { Button } from "@/app/components/ui/button";
-import { DeleteConfirmDialog } from "@/app/components/ui/delete-confirm-dialog";
 import { Dialog } from "@/app/components/ui/dialog";
 import { Select } from "@/app/components/ui/select";
 import { LibraryCard, type LibraryCardProps } from "./library-card";
@@ -14,7 +13,7 @@ import { Pagination } from "./pagination";
 
 export type LibraryItem = Omit<
   LibraryCardProps,
-  "onCopy" | "onDelete" | "onEdit" | "onToggleFavorite"
+  "onCopy" | "onDelete" | "onEdit"
 > & {
   id: string;
   section: LibrarySection;
@@ -41,9 +40,7 @@ const sectionOptions = [
 
 const sortOptions = [
   { label: "默认排序", value: "default" },
-  { label: "收藏优先", value: "favorite" },
   { label: "名称 A-Z", value: "name" },
-  { label: "Stars 高到低", value: "stars" },
 ];
 
 type LibrarySection = (typeof sectionOptions)[number]["value"];
@@ -51,20 +48,17 @@ type LibrarySection = (typeof sectionOptions)[number]["value"];
 const emptyForm = {
   category: "UI Framework",
   description: "",
-  favorite: false,
   icon: "react" as LibraryItem["icon"],
   iconColor: "#61dafb",
   installCommand: "",
   language: "JS",
   name: "",
   section: "core" as LibrarySection,
-  stars: "0",
 };
 
 const libraryFormSchema = z.object({
   category: z.string().trim().max(40, "分类不能超过 40 个字符"),
   description: z.string().trim().max(160, "描述不能超过 160 个字符"),
-  favorite: z.boolean(),
   icon: z.enum(["react", "vue", "next"]),
   iconColor: z
     .string()
@@ -78,10 +72,6 @@ const libraryFormSchema = z.object({
       .min(1, "请输入名称")
       .max(32, "名称不能超过 32 个字符"),
   section: z.enum(["core", "python", "cpp", "tools", "ui", "infra"]),
-  stars: z
-    .string()
-    .trim()
-    .regex(/^\d+(\.\d+)?k?$|^0$/i, "Stars 格式示例：215k、12.5k 或 128"),
 });
 
 type LibraryForm = typeof emptyForm;
@@ -127,7 +117,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
   });
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState("default");
-  const [favoriteOnly, setFavoriteOnly] = useState(false);
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
   const [creating, setCreating] = useState(false);
@@ -136,7 +125,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
   const [editingLibrary, setEditingLibrary] = useState<LibraryItem | null>(
     null,
   );
-  const [pendingDelete, setPendingDelete] = useState<LibraryItem | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const activeSectionParam = searchParams.get("category") ?? "core";
   const activeSection = sectionOptions.some(
@@ -155,12 +143,9 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
     const sectionFilteredLibraries = libraries.filter(
       (library) => library.section === activeSection,
     );
-    const favoriteFilteredLibraries = favoriteOnly
-      ? sectionFilteredLibraries.filter((library) => library.favorite)
-      : sectionFilteredLibraries;
 
     const keywordFilteredLibraries = keyword
-      ? favoriteFilteredLibraries.filter((library) =>
+      ? sectionFilteredLibraries.filter((library) =>
           [
             library.name,
             library.category,
@@ -172,24 +157,16 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
             .toLowerCase()
             .includes(keyword),
         )
-      : favoriteFilteredLibraries;
+      : sectionFilteredLibraries;
 
     return [...keywordFilteredLibraries].sort((firstLibrary, secondLibrary) => {
-      if (sortBy === "favorite") {
-        return Number(secondLibrary.favorite) - Number(firstLibrary.favorite);
-      }
-
       if (sortBy === "name") {
         return firstLibrary.name.localeCompare(secondLibrary.name);
       }
 
-      if (sortBy === "stars") {
-        return parseStars(secondLibrary.stars) - parseStars(firstLibrary.stars);
-      }
-
       return 0;
     });
-  }, [activeSection, favoriteOnly, libraries, search, sortBy]);
+  }, [activeSection, libraries, search, sortBy]);
   const totalPages = Math.max(1, Math.ceil(filteredLibraries.length / pageSize));
   const currentPage = Math.min(page, totalPages);
   const pagedLibraries = useMemo(
@@ -203,17 +180,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
   const activeSectionLabel =
     sectionOptions.find((option) => option.value === activeSection)?.label ??
     "核心框架";
-
-  function parseStars(stars: string) {
-    const normalizedStars = stars.trim().toLowerCase();
-    const value = Number(normalizedStars.replace("k", ""));
-
-    if (Number.isNaN(value)) {
-      return 0;
-    }
-
-    return normalizedStars.endsWith("k") ? value * 1000 : value;
-  }
 
   function closeEditor() {
     setCreating(false);
@@ -236,14 +202,12 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
     setForm({
       category: library.category,
       description: library.description,
-      favorite: Boolean(library.favorite),
       icon: library.icon,
       iconColor: library.iconColor,
       installCommand: library.installCommand,
       language: library.language,
       name: library.name,
       section: library.section,
-      stars: library.stars,
     });
     setFormErrors({});
     setCreating(false);
@@ -260,7 +224,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
       description: formData.description || "暂无描述。",
       installCommand: formData.installCommand || `npm install ${formData.name}`,
       language: formData.language || "JS",
-      stars: formData.stars || "0",
     };
   }
 
@@ -308,16 +271,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
     closeEditor();
   }
 
-  function toggleFavorite(id: string) {
-    setLibraries((currentLibraries) =>
-      currentLibraries.map((library) =>
-        library.id === id
-          ? { ...library, favorite: !library.favorite }
-          : library,
-      ),
-    );
-  }
-
   function copyInstallCommand(library: LibraryItem) {
     void navigator.clipboard.writeText(library.installCommand);
     setCopiedId(library.id);
@@ -340,15 +293,10 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
     });
   }
 
-  function handleDelete() {
-    if (!pendingDelete) {
-      return;
-    }
-
+  function deleteLibrary(id: string) {
     setLibraries((currentLibraries) =>
-      currentLibraries.filter((library) => library.id !== pendingDelete.id),
+      currentLibraries.filter((library) => library.id !== id),
     );
-    setPendingDelete(null);
   }
 
   return (
@@ -378,16 +326,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
                 setPage(1);
               }}
             />
-            <Button
-              aria-pressed={favoriteOnly}
-              variant={favoriteOnly ? "primary" : "secondary"}
-              onClick={() => {
-                setFavoriteOnly((currentValue) => !currentValue);
-                setPage(1);
-              }}
-            >
-              只看收藏
-            </Button>
             <label className="relative w-full sm:w-96">
               <RiSearchLine
                 aria-hidden="true"
@@ -488,7 +426,7 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
             <div className="mb-4">
               <p className="text-sm font-bold text-[#e4e2e4]">展示配置</p>
               <p className="mt-1 text-xs text-[#c6c6cd]">
-                控制标签、图标、星标和安装命令。
+                控制标签、图标和安装命令。
               </p>
             </div>
             <div className="space-y-4">
@@ -525,18 +463,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
                 ) : null}
               </label>
               <label className="block space-y-2">
-                <FieldLabel>Stars</FieldLabel>
-                <input
-                  className={formInputClassName}
-                  placeholder="215k"
-                  value={form.stars}
-                  onChange={(event) => updateForm("stars", event.target.value)}
-                />
-                {formErrors.stars ? (
-                  <p className="text-xs text-[#ffb4ab]">{formErrors.stars}</p>
-                ) : null}
-              </label>
-              <label className="block space-y-2">
                 <FieldLabel>安装命令</FieldLabel>
                 <input
                   className={formInputClassName}
@@ -563,17 +489,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
                   }
                 />
               </div>
-              <label className="flex items-center justify-between gap-4 rounded-xl border border-[#45464d] bg-[#0e0e10] px-4 py-3">
-                <FieldLabel>加入收藏</FieldLabel>
-                <input
-                  checked={form.favorite}
-                  className="size-4 accent-[#bec6e0]"
-                  type="checkbox"
-                  onChange={(event) =>
-                    updateForm("favorite", event.target.checked)
-                  }
-                />
-              </label>
               <label className="block space-y-2">
                 <FieldLabel>图标颜色</FieldLabel>
                 <input
@@ -611,9 +526,8 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
               key={library.id}
               {...library}
               onCopy={() => copyInstallCommand(library)}
-              onDelete={() => setPendingDelete(library)}
+              onDelete={() => deleteLibrary(library.id)}
               onEdit={() => openEdit(library)}
-              onToggleFavorite={() => toggleFavorite(library.id)}
             />
           ))}
         </LibraryGrid>
@@ -629,16 +543,6 @@ export function LibraryManager({ initialLibraries }: LibraryManagerProps) {
         total={filteredLibraries.length}
         onPageChange={setPage}
         onPageSizeChange={setPageSize}
-      />
-      <DeleteConfirmDialog
-        description={
-          pendingDelete
-            ? `即将删除「${pendingDelete.name}」，删除后无法恢复。`
-            : undefined
-        }
-        open={Boolean(pendingDelete)}
-        onCancel={() => setPendingDelete(null)}
-        onConfirm={handleDelete}
       />
     </div>
   );
